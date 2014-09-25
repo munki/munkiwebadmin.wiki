@@ -1,6 +1,6 @@
 _Basic setup info for MunkiWebAdmin on CentOS/RHEL 6_
 
-# Setting up MunkiWebAdmin on CentOS/RHEL 6
+## Setting up MunkiWebAdmin on CentOS/RHEL 6
 
 This is a guide walking you through a basic setup of MunkiWebAdmin on a Linux box.
 
@@ -14,9 +14,9 @@ These directions are for configuring the MunkiWebAdmin Django app for use with A
 
 Original setup documentation by Timothy Sutton.
 
-## Install Prerequisites
+### Install Prerequisites
 
-### Setup the Virtual Environment
+#### Setup the Virtual Environment
 
 Make sure git is installed:
 
@@ -42,7 +42,7 @@ If it isn't, install it:
 
 MunkiWebAdmin's only Python dependency is the Django web framework. It is best practice to use a virtual environment for MunkiWebAdmin, which will provide a complete self-contained directory for MunkiWebAdmin and Django, as well as any other packages that the admin would like to keep local to MunkiWebAdmin. A virtual environment isn't strictly required – the alternative is to install Django in the system's site-packages area, but this guide will assume you are using a virtualenv. It also assumes that you at least have Apache installed and tested working on your server.
 
-### Create a non-admin service account and group
+#### Create a non-admin service account and group
 
 Create the munkiwebadmin user:
 
@@ -61,7 +61,7 @@ Make sure the munki group has the proper permissions to your munki repo:
     chgrp -R munki /Path/To/munki_repo
     chmod -R g+rw /Path/To/munki_repo
 
-### Create the virtual environment
+#### Create the virtual environment
 
 When a virtualenv is created, pip will also be installed to manage a virtualenv's local packages.
 Create a virtualenv which will handle installing Django in a contained environment. In this example we'll create a virtualenv for MunkiWebAdmin at /usr/local. This should be run from Bash, as this is what the virtualenv activate script expects.
@@ -95,7 +95,7 @@ Install Django in the virtual environment:
 
 "Activating" the virtualenv inserts its 'bin' path at the front of the shell user's path. If the virtualenv isn't activated, pip or easy_install would attempt to install packages in the system's 'site-packages' directory. The deactivate command will call a function to reverse the path manipulation performed by activate. The virtualenv should remain activated until the app is up and tested, however.
 
-### Copy and Configure MunkiWebAdmin
+#### Copy and Configure MunkiWebAdmin
 
 Still working inside the munkiwebadmin_env virtual environment, use git to clone the current MunkiWebAdmin code:
 
@@ -116,7 +116,7 @@ Edit settings.py:
 
 You can make more changes later (for example, attempting to configure LDAP authentication).
 
-## More setup
+### More setup
 
 We need to run Django's management command to initialize the app's database and create an admin user to log into the web interface.  Still in the 'munkiwebadmin' directory, run:
 
@@ -129,7 +129,7 @@ Stage the static files (Type yes when prompted):
       python manage.py collectstatic
 
 
-### Testing the web service
+#### Testing the web service
 
 We can now test running the app using Django's built-in webserver:
 
@@ -139,7 +139,7 @@ In this example, the '0.0.0.0' specifies that it will respond to requests from a
 
 You should be able to look at catalogs; look at and edit manifests; and access the site admin tools.
 
-### Installing mod_wsgi and configuring Apache
+#### Installing mod_wsgi and configuring Apache
 
 Django's built-in web server is fine for initial testing, but is unsuitable for use with more than a handful of clients. For production use, we'll configure Apache and mod_wsgi to serve the web app.
 
@@ -161,7 +161,7 @@ Make sure that the munkiwebadmin user has read/write access to it (along with ro
 
 *Note: It would be best to use a group for this (such as modwsgiusers), but you can add munkiwebadmin directly if desired.*
 
-### Set up an Apache VirtualHost
+#### Set up an Apache VirtualHost
 
 Now lets set up our VirtualHost to use mod_wsgi to serve the app.  This is typically found in ``/etc/httpd/conf/httpd.conf``.  Your VirtualHost details may vary, but the important directives are shown below.
 
@@ -224,7 +224,7 @@ Restart the apache service:
 
 Try to access munkiadmin via http://servername/
 
-## Configuring clients
+### Configuring clients
 
 In the 'munkiwebadmin/scripts' folder, you'll find the scripts which will run on the clients.
 
@@ -236,9 +236,9 @@ For deployment to all your Munki-managed machines, consider either packaging the
 
 Congratulations! You now have a basic MunkiWebAdmin setup using mod_wsgi.  Feel free to tweak settings as needed.
 
-## What's next?
+### What's next?
 
-### Further modifications in settings.py
+#### Further modifications in settings.py
 
 Here are some additional, optional modifications to settings.py you might like to make:
 

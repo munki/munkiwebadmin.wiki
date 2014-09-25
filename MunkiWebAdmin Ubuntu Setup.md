@@ -1,12 +1,12 @@
-# Introduction
+## Introduction
 
 A complete walkthrough for setting up a Munki repo and Munki Web Admin on an Ubuntu Server environment using encrypted connections.
 
-# Assumptions
+## Assumptions
 
 This documentation was written using a fresh installation of Ubuntu Server 12.10 with no additional packages or services installed or configured. [VMware Fusion](http://www.vmware.com/products/fusion/overview.html) was used to host the Ubuntu Server and an OS X 10.8.3 test client, but the instructions should work on physical machines as well.
 
-## Installing Required Tools On The Server
+### Installing Required Tools On The Server
 
 The major components for this project are
 
@@ -16,13 +16,13 @@ The major components for this project are
 - Git - *easiest way to install Munki Web Admin and keep it up to date*
 - SSH Server - *optional, a secure method of accessing your server remotely*
 
-### Update Your Operating System
+#### Update Your Operating System
 
     sudo apt-get update
     sudo apt-get upgrade
     sudo reboot
 
-### Install Required Software
+##### Install Required Software
 
 The following command will install two optional packages, 'vim' and 'openssh-server'. While they are optional, it is assumed you will need a command line text editor (although Ubuntu does ship with nano) and presumably a secure way to access the system remotely.
 
@@ -45,14 +45,14 @@ The following command will install two optional packages, 'vim' and 'openssh-ser
 - Next, leave the password field blank to automatically generate a password for phpMyAdmin.
 
 
-### Enable mod_rewrite, mod_dav, mod_ssl and virtualenv
+#### Enable mod_rewrite, mod_dav, mod_ssl and virtualenv
 
     sudo a2enmod rewrite ssl dav_fs
     sudo a2ensite default-ssl
     sudo apachectl restart
     sudo easy_install virtualenv
 
-### Create a Database for Munki Web Admin
+#### Create a Database for Munki Web Admin
 
 We need to create a user and an empty database for Munki Web Admin to use. You can do so from the command line, but it's easier in phpMyAdmin. Open a browser to **https://example.com/phpmyadmin ** and login with `root` and the password that you set during the installation process.
 
@@ -71,7 +71,7 @@ Next we need to set the default collation for the database:
 - select `utf8_general_ci` under the Collation section
 - click the `Go` button
 
-## Munki Web Admin Installation
+### Munki Web Admin Installation
 
     cd /usr/local
     sudo virtualenv munkiwebadmin_env
@@ -102,6 +102,7 @@ Edit settings.py:
 Next, we need to initialize the database:
 
     python manage.py syncdb
+
 This command will also prompt you to create a default admin user. Do this, and don't forget the username or password!
 
 Stage the static files (Type yes when prompted):
@@ -145,9 +146,9 @@ Next we need to generate a .wsgi file to help Apache bootstrap munki web admin. 
     application = WSGIHandler()
 
 
-# Apache Configurations
+## Apache Configurations
 
-## Redirect All HTTP Traffic to HTTPS
+### Redirect All HTTP Traffic to HTTPS
 
 Edit the default site's config file...
 
@@ -159,7 +160,7 @@ Edit the default site's config file...
             RewriteRule ^/(.*) https://%{HTTP_HOST}/$1 [NC,R,L]
     </VirtualHost>
 
-## Configure The Munki Repo & WebDAV
+### Configure The Munki Repo & WebDAV
 
 Parts of the Munki repo need to be publicly accessible via your web server, so let's use `/var/www` since Apache is already looking there. The following commands will clean out the existing /var/www directory and create the scaffolding needed by the Munki admin tools.
 
@@ -176,6 +177,7 @@ Parts of the Munki repo need to be publicly accessible via your web server, so l
 The munki admin tools only work on OS X systems. Therefore, we need a way to access the /var/www directory from an OS X client. We'll use WebDAV for this. Since Munki Web Admin and the WebDAV share will both be served by Apache, all of the files in your Munki repo will be owned by www-data. This isn't a necessity, but it certainly helps to keep things running smoothly when it comes to permissions and ownership issues.
 
 **/etc/apache2/mods-enabled/dav_fs.conf**
+
     DAVLockDB ${APACHE_LOCK_DIR}/DAVLock
     Alias /munki_repo /var/www/
     <Location /munki_repo>
@@ -199,7 +201,7 @@ Add a local 'admin' user. If you have multiple Munki administrators, you should 
 *Technically, WebDAV is completely configured at this point. However, I would not recommend testing it until we generate a custom SSL certificate.*
 
 
-## Custom SSL Settings
+### Custom SSL Settings
 
 You might get lucky and your snakeoil certificates are already setup with the proper Common Name value, but many times that's not the case. Therefore, we'll need to generate a new certificate:
 
@@ -268,9 +270,9 @@ All that's left now is to edit `/etc/apache2/sites-enabled/default-ssl`. It shou
 …and of course, `sudo apachectl restart` should bring it all together.
 
 
-# Setting Up Munki Admin Tools
+## Setting Up Munki Admin Tools
 
-### Mount The Munki Repo Over WebDAV
+#### Mount The Munki Repo Over WebDAV
 
 On the OS X machine that has the [latest munki tools](http://munkibuilds.org/) installed, click "Go" -> "Connect To Server…" from Finder's menu. Type the FQDN of your server, or your server's IP address followed by "/munki_repo". e.g. **https://example.com/munki_repo **.
 
@@ -278,12 +280,12 @@ When prompted, authenticate using the credentials you setup with the htpasswd co
 
 **IMPORTANT:** You'll need to mount this volume anytime you want to use the munkitools to administer the contents of your munki repo.
 
-### Configure the munki admin tools
+#### Configure the munki admin tools
 
 Still on your OS X client, run `/usr/local/munkiimport --configure` and make sure the "Path to munki repo" is set to `/Volumes/munki_repo`. Once you've done this, you can test that your munki admin tools are happy by running `sudo /usr/local/munki/makecatalogs`.
 
 
-# Configuring Clients
+### Configuring Clients
 
 As of 2013/03/23, Munki Web Admin comes with a tool that produces a package installer suitable for your Munki Web Admin installation. There are no files to edit, just a few questions to answer. But first, you need a copy of those scripts on a machine running OS X 10.6 or higher:
 
@@ -303,7 +305,7 @@ Only the first question requires an answer. The second provides information that
 
 In this example setup, the script has automatically grabbed the SSL certificate from https://example.com and embedded it into the resulting package installer. All you need to do now is deploy that package to all of your clients.
 
-## Configuring Clients, Part 2
+### Configuring Clients, Part 2
 
 The above steps will make sure the clients can communicate with Munki Web Admin, but they will not be able to access the Munki repo! To fix this, you'll need to execute the following commands on each client, probably best to do this in a postinstall_script:
 
@@ -316,7 +318,7 @@ The above steps will make sure the clients can communicate with Munki Web Admin,
 _The line beginning with "source" will allow you to use the $MWA_HOST and $MWA_SSL_CERTIFICATE variables as defined in that file. You can hard code the values, but using variables reduces the likelihood of typos and ensures you can use the same postinstall_script should your server's FQDN or certificate name ever change._
 
 
-# Summary
+## Summary
 
 At this point you should have Munki Web Admin installed along with a repository for Munki and a means to administer that repository, all over SSL. We went through a lot though, so here are some important paths and URLs for you to remember:
 

@@ -19,11 +19,14 @@ Original setup documentation by Nate Walck.
 Install Xcode, or at least the Command Line Tools for Xcode if they are available.  Make sure to get the right one for your version of OS X.  These can be found on developer.apple.com. Xcode can be found on the Mac App Store. (Specifically you need git, so you might be able to get by with just a git install...)
 
 Install virtualenv.
+
       sudo easy_install virtualenv
 
 Create a new virtual environment.
+
       cd /Users/Shared
       virtualenv munkiwebadmin_env
+
 This will create a virtual Python environment inside a newly created munkiwebadmin_env folder.
 
 Note that we created this directory inside /Users/Shared; you can use another location if you'd like.
@@ -44,16 +47,18 @@ Your prompt should now look like this:
 We must now install some munkiwebadmin prereqs inside of the virtual environment.
 
 Install Django. If your test machine is running Lion or later:
+
       pip install django==1.5.1
 
 If your test machine is running Snow Leopard you need to use Django 1.4.1 instead:
+
       pip install django==1.4.1
 
 **Note: This guide was tested with Django 1.5.1. MunkiWebAdmin may or may not run successfully with other versions of Django, though Django 1.4.1 should be OK.**
 
 Install the django-wsgiserver:
       
-``pip install django-wsgiserver==0.8.0beta``
+     pip install django-wsgiserver==0.8.0beta
 
 **Note: This guide was tested with django-wsgiserver 0.8.0beta. MunkiWebAdmin may or may not run successfully with other versions.**
 

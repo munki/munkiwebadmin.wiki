@@ -81,7 +81,7 @@ Next we need to set the default collation for the database:
     pip install django==1.5.1
     pip install django-wsgiserver==0.8.0beta
     pip install MySQL-python
-    git clone https://code.google.com/p/munki.munkiwebadmin/ munkiwebadmin
+    git clone https://github.com/munki/munkiwebadmin.git munkiwebadmin
     cd munkiwebadmin
     cp settings_template.py settings.py
 

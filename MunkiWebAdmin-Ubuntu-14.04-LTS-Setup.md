@@ -30,7 +30,7 @@ The following command will install two optional packages, 'vim' and 'openssh-ser
         python-dev \
         python-setuptools \
         vim \
-        apache2-utils`
+        apache2-utils
 
 * NOTE: You will be prompted for a root password for MySQL - DO NOT FORGET THIS PASSWORD!!
 * NOTE: You want to choose apache2 when prompted to automatically configure a web server for phpMyAdmin.

@@ -264,3 +264,57 @@ All that's left now is to edit `/etc/apache2/sites-enabled/default-ssl.conf`. It
 …and of course, `sudo apachectl restart` should bring it all together.
 
 ## Setting Up Munki Admin Tools
+
+### Mount The Munki Repo Over WebDAV
+
+On the OS X machine that has the [latest munki tools](http://munkibuilds.org/) installed, click "Go" -> "Connect To Server…" from Finder's menu. Type the FQDN of your server, or your server's IP address followed by "/munki_repo". e.g. *https://example.com/munki_repo *.
+
+When prompted, authenticate using the credentials you setup with the htpasswd command.
+
+**IMPORTANT:** You'll need to mount this volume anytime you want to use the munkitools to administer the contents of your munki repo.
+
+### Configure the munki admin tools
+
+Still on your OS X client, run `/usr/local/munkiimport --configure` and make sure the "Path to munki repo" is set to `/Volumes/munki_repo`. Once you've done this, you can test that your munki admin tools are happy by running `sudo /usr/local/munki/makecatalogs`.
+
+## Configuring Clients
+
+As of 2013/03/23, Munki Web Admin comes with a tool that produces a package installer suitable for your Munki Web Admin installation. There are no files to edit, just a few questions to answer. But first, you need a copy of those scripts on a machine running OS X 10.6 or higher:
+
+    scp -r mwa-admin@example.com:/usr/local/munkiwebadmin_env/munkiwebadmin/scripts munkiwebadmin-scripts
+    cd munkiwebadmin-scripts
+
+Now you can create the package installer:
+
+    ./create-mwa-scripts-installer.sh
+
+You will be asked a few questions before the script will create the installer for you. Here are some examples of what you might see:
+
+* **Enter the FQDN of your MWA server:** [https://example.com](https://example.com)https://example.com
+* **Specify allowed network prefixes:** 192.168 172.16
+
+Only the first question requires an answer. The second provides information that the preflight script can use to prevent Munki from running when the client's IP address doesn't start with one of the values specified. In this example case, Munki will only run when the client IP is 192.168.x.x or 172.16.x.x. If you leave this question blank, Munki will run regardless of the client's IP address(es).
+
+In this example setup, the script has automatically grabbed the SSL certificate from [https://example.com](https://example.com) and embedded it into the resulting package installer. All you need to do now is deploy that package to all of your clients.
+
+## Configuring Clients, Part 2
+
+The above steps will make sure the clients can communicate with Munki Web Admin, but they will not be able to access the Munki repo! To fix this, you'll need to execute the following commands on each client, probably best to do this in a postinstall_script:
+
+    #!/bin/bash
+    source /usr/local/munki/munkiwebadmin-config
+    defaults write /Library/Preferences/ManagedInstalls SoftwareRepoURL "${MWA_HOST}"
+    defaults write /Library/Preferences/ManagedInstalls SoftwareRepoCACertificate "${MWA_SSL_CERTIFICATE}"
+    exit 0
+
+_The line beginning with "source" will allow you to use the $MWA_HOST and $MWA_SSL_CERTIFICATE variables as defined in that file. You can hard code the values, but using variables reduces the likelihood of typos and ensures you can use the same postinstall_script should your server's FQDN or certificate name ever change._
+
+## Summary
+
+At this point you should have Munki Web Admin installed along with a repository for Munki and a means to administer that repository, all over SSL. We went through a lot though, so here are some important paths and URLs for you to remember:
+
+* *[https://example.com](https://example.com) * - your munki web admin user interface
+* *[https://example.com/munki](https://example.com/munki) * - your WebDAV access to munki's repo
+* **/var/www** - path to munki's repo on the server
+* **/usr/local/munkiwebadmin_env** - The munki web admin application
+* *[https://example.com/phpmyadmin](https://example.com/phpmyadmin) * - A robust interface for the MySQL database. Also a very easy way to export munki web admin's data to other formats.

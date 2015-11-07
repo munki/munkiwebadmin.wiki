@@ -138,3 +138,129 @@ Next we need to generate a .wsgi file to help Apache bootstrap munki web admin. 
     application = WSGIHandler()
 
 # Apache Configurations
+
+## Redirect All HTTP Traffic to HTTPS
+
+Edit the default site's config file...
+
+**/etc/apache2/sites-enabled/000-default.conf**
+
+    <VirtualHost *:80>
+            RewriteEngine On
+            RewriteCond %{SERVER_PORT} !^443$
+            RewriteRule ^/(.*) https://%{HTTP_HOST}/$1 [NC,R,L]
+    </VirtualHost>
+
+## Configure The Munki Repo & WebDAV
+
+Parts of the Munki repo need to be publicly accessible via your web server, so let's use `/var/www` since Apache is already looking there. The following commands will clean out the existing /var/www directory and create the scaffolding needed by the Munki admin tools.
+
+**WARNING:** _If you have anything in /var/www, make sure it's backed up first!_
+
+    sudo rm -r /var/www/*
+    sudo mkdir /var/www/pkgsinfo \
+        /var/www/catalogs \
+        /var/www/manifests \
+        /var/www/pkgs \
+        /var/www/icons
+    sudo chown -R www-data /var/www/
+    sudo chmod -R a+rX /var/www/
+
+The munki admin tools only work on OS X systems. Therefore, we need a way to access the /var/www directory from an OS X client. We'll use WebDAV for this. Since Munki Web Admin and the WebDAV share will both be served by Apache, all of the files in your Munki repo will be owned by www-data. This isn't a necessity, but it certainly helps to keep things running smoothly when it comes to permissions and ownership issues.
+
+**/etc/apache2/mods-enabled/dav_fs.conf**
+
+    DAVLockDB ${APACHE_LOCK_DIR}/DAVLock
+    Alias /munki_repo /var/www/
+    <Location /munki_repo>
+            DAV On
+            SSLRequireSSL
+            Options None
+            AuthType Basic
+            AuthName "Munki Repo"
+            AuthUserFile /etc/apache2/htpasswd
+            <LimitExcept GET OPTIONS>
+                    Order allow,deny
+                    Allow from all
+                    Require valid-user
+            </LimitExcept>
+    </Location>
+
+Add a local 'admin' user. If you have multiple Munki administrators, you should probably [setup LDAP authentication](http://blogger.ziesemer.com/2010/12/ldap-authentication-apache-http-server.html) for your WebDAV share by editing the above example instead.
+
+    sudo htpasswd -c /etc/apache2/htpasswd admin
+
+_Technically, WebDAV is completely configured at this point. However, I would not recommend testing it until we generate a custom SSL certificate._
+
+# Custom SSL Settings
+
+You might get lucky and your snakeoil certificates are already setup with the proper Common Name value, but many times that's not the case. Therefore, we'll need to generate a new certificate:
+
+    sudo openssl req \
+        -x509 \
+        -nodes \
+        -days 3652 \
+        -newkey rsa:2048 \
+        -keyout /etc/ssl/private/munkiwebadmin.key \
+        -out /etc/ssl/certs/munkiwebadmin.crt
+
+**IMPORTANT:** _When specifying the Common Name for the certificate, be absolutely sure to use the same FQDN or IP address that you'll be setting in your munki clients' SoftwareRepoURL key. Failing to do so will prevent munki (curl, really) from trusting your repo._
+
+All that's left now is to edit `/etc/apache2/sites-enabled/default-ssl.conf`. It should look something like this:
+
+**/etc/apache2/sites-enabled/default-ssl.conf**
+
+    <IfModule mod_ssl.c>
+    <VirtualHost _default_:443>
+        ServerAdmin webmaster@localhost
+        DocumentRoot /var/www
+    
+        # Base configuration
+        Alias /catalogs/ /var/www/catalogs/
+        Alias /manifests/ /var/www/manifests/
+        Alias /pkgs/ /var/www/pkgs/
+        Alias /icons/ /var/www/icons/
+        <Directory />
+            Options FollowSymLinks
+            AllowOverride None
+        </Directory>
+    
+        # Munki Web Admin
+        Alias /static/ /usr/local/munkiwebadmin_env/munkiwebadmin/static/
+        <Directory /usr/local/munkiwebadmin_env/munkiwebadmin/static>
+            Order deny,allow
+            Allow from all
+    	   Require all granted
+        </Directory>
+        WSGIScriptAlias / /usr/local/munkiwebadmin_env/munkiwebadmin.wsgi
+        <Directory /usr/local/munkiwebadmin_env>
+            <Files munkiwebadmin.wsgi>
+                Order allow,deny
+                Allow from all
+    		   Require all granted
+            </Files>
+        </Directory>
+    
+    
+        # Munki Repo
+        <Directory /var/www/>
+            Options FollowSymLinks
+            AllowOverride None
+            Order allow,deny
+            allow from all
+    	    Require all granted
+        </Directory>
+    
+        # Logging
+        ErrorLog ${APACHE_LOG_DIR}/error.log
+        LogLevel warn
+        CustomLog ${APACHE_LOG_DIR}/ssl_access.log combined
+        SSLEngine on
+        SSLCertificateFile    /etc/ssl/certs/munkiwebadmin.crt
+        SSLCertificateKeyFile /etc/ssl/private/munkiwebadmin.key
+    </VirtualHost>
+    </IfModule>
+
+…and of course, `sudo apachectl restart` should bring it all together.
+
+

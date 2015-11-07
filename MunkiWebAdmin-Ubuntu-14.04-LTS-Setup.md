@@ -1,10 +1,10 @@
-# Introduction
+## Introduction
 This is an update to the Ubuntu Setup Guide based on Ubuntu 14.04 LTS
 
-# Assumptions
+## Assumptions
 This documentation was written using a fresh installation of Ubuntu Server 14.04 with no additional packages or services installed or configured. Proxmox was used to host the Ubuntu Server and a variation of os x clients was used to test
 
-# Installing Required Tools On The Server
+## Installing Required Tools On The Server
 The major components for this project are
 	•	Apache - web server and webdav server
 	•	MySQL - database server for Munki Web Admin, although you can use any Python-supported backend
@@ -12,11 +12,11 @@ The major components for this project are
 	•	Git - easiest way to install Munki Web Admin and keep it up to date
 	•	SSH Server - optional, a secure method of accessing your server remotely
 
-# Update Your Operating System
+## Update Your Operating System
     sudo apt-get update
     sudo apt-get upgrade
     sudo reboot
-## Install Required Software
+### Install Required Software
 The following command will install two optional packages, 'vim' and 'openssh-server'. While they are optional, it is assumed you will need a command line text editor (although Ubuntu does ship with nano) and presumably a secure way to access the system remotely.
 
     sudo apt-get install \
@@ -38,14 +38,14 @@ The following command will install two optional packages, 'vim' and 'openssh-ser
 * Next, type in your MySQL root password.
 * Next, leave the password field blank to automatically generate a password for phpMyAdmin.
 
-# Enable mod_rewrite, mod_dav, mod_ssl and virtualenv
+## Enable mod_rewrite, mod_dav, mod_ssl and virtualenv
     
 sudo a2enmod rewrite ssl dav_fs
     sudo a2ensite default-ssl
     sudo apachectl restart
     sudo easy_install virtualenv
 
-# Create a Database for Munki Web Admin
+## Create a Database for Munki Web Admin
 
 We need to create a user and an empty database for Munki Web Admin to use. You can do so from the command line, but it's easier in phpMyAdmin. Open a browser to *https://example.com/phpmyadmin * and login with root and the password that you set during the installation process.
 
@@ -64,7 +64,7 @@ Next we need to set the default collation for the database:
 * select `utf8_general_ci` under the Collation section
 * click the `Go` button
 
-# Munki Web Admin Installation
+## Munki Web Admin Installation
 
     cd /usr/local
     sudo virtualenv munkiwebadmin_env
@@ -103,7 +103,7 @@ Stage the static files (Type yes when prompted):
 
 Next we need to generate a .wsgi file to help Apache bootstrap munki web admin. The following script was slightly modified from its original, which can be found [here](http://www.sensibledevelopment.com/2011/01/a-generic-wsgi-file-for-deploying-django-with-virtualenv-and-mod_wsgi/).
 
-### /usr/local/munkiwebadmin_env/munkiwebadmin.wsgi:
+**/usr/local/munkiwebadmin_env/munkiwebadmin.wsgi:**
 
     import os
     import site
@@ -137,7 +137,7 @@ Next we need to generate a .wsgi file to help Apache bootstrap munki web admin. 
     os.environ['DJANGO_SETTINGS_MODULE'] = 'settings'
     application = WSGIHandler()
 
-# Apache Configurations
+## Apache Configurations
 
 ## Redirect All HTTP Traffic to HTTPS
 
@@ -192,7 +192,7 @@ Add a local 'admin' user. If you have multiple Munki administrators, you should 
 
 _Technically, WebDAV is completely configured at this point. However, I would not recommend testing it until we generate a custom SSL certificate._
 
-# Custom SSL Settings
+## Custom SSL Settings
 
 You might get lucky and your snakeoil certificates are already setup with the proper Common Name value, but many times that's not the case. Therefore, we'll need to generate a new certificate:
 
@@ -263,4 +263,4 @@ All that's left now is to edit `/etc/apache2/sites-enabled/default-ssl.conf`. It
 
 …and of course, `sudo apachectl restart` should bring it all together.
 
-
+## Setting Up Munki Admin Tools

@@ -40,7 +40,7 @@ The following command will install two optional packages, 'vim' and 'openssh-ser
 
 ## Enable mod_rewrite, mod_dav, mod_ssl and virtualenv
     
-sudo a2enmod rewrite ssl dav_fs
+    sudo a2enmod rewrite ssl dav_fs
     sudo a2ensite default-ssl
     sudo apachectl restart
     sudo easy_install virtualenv

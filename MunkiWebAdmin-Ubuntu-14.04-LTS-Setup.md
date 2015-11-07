@@ -1,5 +1,5 @@
 ## Introduction
-This is an update to the Ubuntu Setup Guide based on Ubuntu 14.04 LTS
+This is an update to the Ubuntu Setup Guide based on Ubuntu 14.04 LTS and munki 2
 
 ## Assumptions
 This documentation was written using a fresh installation of Ubuntu Server 14.04 with no additional packages or services installed or configured. Proxmox was used to host the Ubuntu Server and a variation of os x clients was used to test
